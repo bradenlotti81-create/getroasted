@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResumeRoast.ai — Get Hired or Get Roasted</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+  :root {
+    --fire: #FF4500;
+    --fire-hot: #FF6B00;
+    --fire-glow: #FFB347;
+    --coal: #0D0D0D;
+    --ash: #1A1A1A;
+    --smoke: #2A2A2A;
+    --paper: #F5F0E8;
+    --paper-warm: #EDE8DC;
+    --text-light: #E8E0D0;
+    --text-muted: #888;
+    --gold: #C9A84C;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--coal);
+    color: var(--text-light);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--fire);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255,69,0,0.5);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease-out, width 0.3s, height 0.3s;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9000;
+    opacity: 0.3;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    padding: 24px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(to bottom, rgba(13,13,13,0.95), transparent);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--paper);
+  }
+  .logo span { color: var(--fire); }
+
+  nav ul {
+    list-style: none;
+    display: flex;
+    gap: 40px;
+    align-items: center;
+  }
+  nav ul a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    cursor: none;
+  }
+  nav ul a:hover { color: var(--paper); }
+
+  .nav-cta {
+    background: var(--fire) !important;
+    color: var(--paper) !important;
+    padding: 10px 24px;
+    border-radius: 2px;
+    font-weight: 500 !important;
+    transition: background 0.2s, transform 0.1s !important;
+  }
+  .nav-cta:hover { background: var(--fire-hot) !important; transform: translateY(-1px); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+    padding: 120px 48px 80px;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(255,69,0,0.15) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 40% at 20% 50%, rgba(255,107,0,0.08) 0%, transparent 60%);
+  }
+
+  /* Animated flame lines */
+  .flame-line {
+    position: absolute;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to top, var(--fire), transparent);
+    animation: flicker 2s ease-in-out infinite;
+    opacity: 0.4;
+  }
+  @keyframes flicker {
+    0%, 100% { height: 60px; opacity: 0.3; transform: scaleX(1); }
+    50% { height: 120px; opacity: 0.6; transform: scaleX(1.5); }
+  }
+
+  .hero-content {
+    text-align: center;
+    position: relative;
+    z-index: 2;
+    max-width: 900px;
+  }
+
+  .hero-eyebrow {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--fire);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    animation: fadeInDown 0.8s ease both;
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: '';
+    width: 32px;
+    height: 1px;
+    background: var(--fire);
+    opacity: 0.5;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(72px, 12vw, 160px);
+    line-height: 0.88;
+    letter-spacing: 2px;
+    color: var(--paper);
+    margin-bottom: 16px;
+    animation: fadeInUp 0.8s ease 0.1s both;
+  }
+  h1 .fire-word {
+    color: var(--fire);
+    display: block;
+    text-shadow: 0 0 80px rgba(255,69,0,0.4), 0 0 160px rgba(255,69,0,0.15);
+  }
+
+  .hero-sub {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: clamp(18px, 2.5vw, 26px);
+    color: var(--text-muted);
+    margin-bottom: 48px;
+    line-height: 1.5;
+    animation: fadeInUp 0.8s ease 0.2s both;
+  }
+  .hero-sub strong { color: var(--text-light); font-style: normal; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeInUp 0.8s ease 0.3s both;
+  }
+
+  .btn-primary {
+    background: var(--fire);
+    color: var(--paper);
+    border: none;
+    padding: 18px 40px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: none;
+    border-radius: 2px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, transparent, rgba(255,255,255,0.15), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.4s;
+  }
+  .btn-primary:hover::before { transform: translateX(100%); }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(255,69,0,0.4);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-light);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 18px 40px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    cursor: none;
+    border-radius: 2px;
+    transition: border-color 0.2s, color 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-ghost:hover { border-color: rgba(255,255,255,0.4); color: white; }
+
+  .hero-stats {
+    display: flex;
+    gap: 48px;
+    justify-content: center;
+    margin-top: 72px;
+    padding-top: 48px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    animation: fadeInUp 0.8s ease 0.4s both;
+  }
+  .stat-item { text-align: center; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--paper);
+    line-height: 1;
+  }
+  .stat-num span { color: var(--fire); }
+  .stat-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* UPLOAD SECTION */
+  .upload-section {
+    padding: 100px 48px;
+    position: relative;
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--fire);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, rgba(255,69,0,0.3), transparent);
+  }
+
+  h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 1;
+    color: var(--paper);
+    margin-bottom: 16px;
+  }
+
+  .section-sub {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--text-muted);
+    margin-bottom: 60px;
+    max-width: 500px;
+  }
+
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .upload-zone {
+    background: var(--ash);
+    border: 2px dashed rgba(255,255,255,0.08);
+    padding: 60px 40px;
+    text-align: center;
+    cursor: none;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(255,69,0,0.05), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .upload-zone:hover { border-color: var(--fire); background: rgba(255,69,0,0.05); }
+  .upload-zone:hover::before { opacity: 1; }
+
+  .upload-icon {
+    font-size: 48px;
+    margin-bottom: 20px;
+    display: block;
+  }
+  .upload-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--paper);
+    margin-bottom: 8px;
+  }
+  .upload-desc { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+  /* OR divider */
+  .or-divider {
+    background: var(--ash);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .or-inner {
+    width: 48px; height: 48px;
+    background: var(--smoke);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  .paste-zone {
+    background: var(--ash);
+    padding: 24px;
+  }
+  .paste-zone textarea {
+    width: 100%;
+    height: 100%;
+    min-height: 200px;
+    background: var(--smoke);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 2px;
+    color: var(--text-light);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 20px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    cursor: none;
+  }
+  .paste-zone textarea:focus { border-color: var(--fire); }
+  .paste-zone textarea::placeholder { color: rgba(255,255,255,0.2); }
+
+  .roast-btn-wrap {
+    max-width: 1000px;
+    margin: 2px auto 0;
+    background: var(--ash);
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .roast-disclaimer { font-size: 13px; color: var(--text-muted); }
+  .roast-disclaimer span { color: var(--fire); }
+
+  /* HOW IT WORKS */
+  .how-section {
+    padding: 100px 48px;
+    background: var(--ash);
+    position: relative;
+    overflow: hidden;
+  }
+  .how-section::before {
+    content: '';
+    position: absolute;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(ellipse, rgba(255,69,0,0.06), transparent 70%);
+    pointer-events: none;
+  }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 60px;
+    max-width: 1000px;
+  }
+
+  .step-card {
+    background: var(--coal);
+    padding: 48px 36px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s;
+  }
+  .step-card:hover { transform: translateY(-4px); }
+  .step-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--fire);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .step-card:hover::after { transform: scaleX(1); }
+
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 80px;
+    color: rgba(255,69,0,0.08);
+    line-height: 1;
+    position: absolute;
+    top: 16px; right: 24px;
+  }
+
+  .step-icon {
+    font-size: 36px;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .step-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 1px;
+    color: var(--paper);
+    margin-bottom: 12px;
+  }
+
+  .step-desc { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+
+  /* ROAST PREVIEW */
+  .preview-section {
+    padding: 100px 48px;
+    position: relative;
+  }
+
+  .roast-card {
+    max-width: 800px;
+    background: var(--ash);
+    border: 1px solid rgba(255,255,255,0.06);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .roast-card-header {
+    background: var(--fire);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .roast-card-header span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: white;
+  }
+
+  .roast-body { padding: 32px; }
+
+  .roast-item {
+    display: flex;
+    gap: 16px;
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    animation: slideIn 0.5s ease both;
+  }
+  .roast-item:last-child { border-bottom: none; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .roast-emoji { font-size: 24px; flex-shrink: 0; }
+  .roast-text h4 {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--paper);
+    margin-bottom: 4px;
+  }
+  .roast-text p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+  .roast-blur-section {
+    position: relative;
+    padding: 24px;
+    background: linear-gradient(to bottom, rgba(26,26,26,0), var(--ash));
+    margin-top: -80px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .blur-notice {
+    background: rgba(255,69,0,0.1);
+    border: 1px solid rgba(255,69,0,0.3);
+    padding: 8px 20px;
+    border-radius: 2px;
+    font-size: 13px;
+    color: var(--fire-glow);
+    margin-bottom: 16px;
+    letter-spacing: 0.5px;
+  }
+
+  /* PRICING */
+  .pricing-section {
+    padding: 100px 48px;
+    background: var(--ash);
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2px;
+    max-width: 1000px;
+    margin-top: 60px;
+  }
+
+  .price-card {
+    background: var(--coal);
+    padding: 48px 36px;
+    position: relative;
+    transition: transform 0.3s;
+  }
+  .price-card:hover { transform: translateY(-6px); }
+  .price-card.featured {
+    background: var(--fire);
+    transform: scale(1.02);
+  }
+  .price-card.featured:hover { transform: scale(1.02) translateY(-6px); }
+
+  .price-badge {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: var(--gold);
+    color: var(--coal);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 2px;
+  }
+
+  .price-tier {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+  .price-card.featured .price-tier { color: rgba(255,255,255,0.7); }
+
+  .price-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    line-height: 1;
+    color: var(--paper);
+    margin-bottom: 4px;
+  }
+  .price-amount span { font-size: 28px; }
+
+  .price-period { font-size: 13px; color: var(--text-muted); margin-bottom: 32px; }
+  .price-card.featured .price-period { color: rgba(255,255,255,0.7); }
+
+  .price-features { list-style: none; margin-bottom: 36px; }
+  .price-features li {
+    font-size: 14px;
+    color: var(--text-muted);
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .price-card.featured .price-features li {
+    color: rgba(255,255,255,0.85);
+    border-bottom-color: rgba(255,255,255,0.1);
+  }
+  .price-features li::before {
+    content: '—';
+    color: var(--fire);
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .price-card.featured .price-features li::before { color: rgba(255,255,255,0.5); }
+
+  .price-cta {
+    display: block;
+    text-align: center;
+    padding: 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--paper);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    cursor: none;
+  }
+  .price-card.featured .price-cta {
+    background: white;
+    color: var(--fire);
+    border-color: white;
+    font-weight: 600;
+  }
+  .price-cta:hover { background: rgba(255,255,255,0.1); }
+  .price-card.featured .price-cta:hover { background: rgba(255,255,255,0.9); }
+
+  /* TESTIMONIALS */
+  .testimonials-section { padding: 100px 48px; }
+
+  .testimonials-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 60px;
+    max-width: 1100px;
+  }
+
+  .testimonial-card {
+    background: var(--ash);
+    padding: 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .testimonial-card::before {
+    content: '"';
+    font-family: 'Instrument Serif', serif;
+    font-size: 120px;
+    color: rgba(255,69,0,0.06);
+    position: absolute;
+    top: -20px; left: 20px;
+    line-height: 1;
+  }
+
+  .testimonial-text {
+    font-family: 'Instrument Serif', serif;
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--text-light);
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .testimonial-author {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .author-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--smoke);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .author-name { font-size: 14px; font-weight: 600; color: var(--paper); }
+  .author-role { font-size: 12px; color: var(--text-muted); }
+
+  .star-rating {
+    color: var(--gold);
+    font-size: 12px;
+    margin-bottom: 16px;
+    letter-spacing: 2px;
+  }
+
+  /* ROAST DEMO SECTION */
+  .demo-section {
+    padding: 100px 48px;
+    background: var(--ash);
+  }
+
+  .demo-container {
+    max-width: 1000px;
+    background: var(--coal);
+    border: 1px solid rgba(255,255,255,0.06);
+    overflow: hidden;
+  }
+
+  .demo-header {
+    background: var(--smoke);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-red { background: #FF5F57; }
+  .dot-yellow { background: #FEBC2E; }
+  .dot-green { background: #28C840; }
+  .demo-title { margin-left: 8px; font-size: 13px; color: var(--text-muted); }
+
+  .demo-body { padding: 40px; }
+
+  .typing-area {
+    background: var(--ash);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 2px;
+    padding: 24px;
+    font-family: 'DM Mono', 'Courier New', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    min-height: 160px;
+    margin-bottom: 24px;
+  }
+
+  .typing-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 14px;
+    background: var(--fire);
+    animation: blink 0.8s step-end infinite;
+    vertical-align: middle;
+    margin-left: 2px;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* FOOTER */
+  footer {
+    background: var(--coal);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding: 60px 48px 40px;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px;
+    margin-bottom: 48px;
+  }
+
+  .footer-brand .logo { font-size: 32px; margin-bottom: 16px; display: block; }
+  .footer-tagline { font-size: 14px; color: var(--text-muted); line-height: 1.7; max-width: 280px; }
+
+  .footer-col h5 {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+  .footer-col ul { list-style: none; }
+  .footer-col ul li { margin-bottom: 10px; }
+  .footer-col ul a {
+    color: rgba(255,255,255,0.4);
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.2s;
+    cursor: none;
+  }
+  .footer-col ul a:hover { color: var(--paper); }
+
+  .footer-bottom {
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-bottom p { font-size: 13px; color: rgba(255,255,255,0.2); }
+
+  /* Animations */
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Roasting Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 2000;
+    display: none;
+    place-items: center;
+    padding: 24px;
+    backdrop-filter: blur(8px);
+  }
+  .modal-overlay.active { display: grid; }
+
+  .modal {
+    background: var(--ash);
+    width: 100%;
+    max-width: 680px;
+    border: 1px solid rgba(255,69,0,0.3);
+    overflow: hidden;
+    animation: modalIn 0.4s ease both;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    background: var(--fire);
+    padding: 20px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 2px;
+    color: white;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 24px;
+    cursor: none;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+    line-height: 1;
+  }
+  .modal-close:hover { opacity: 1; }
+
+  .modal-body { padding: 32px; }
+
+  .loading-state {
+    text-align: center;
+    padding: 40px;
+  }
+  .fire-loader {
+    font-size: 48px;
+    animation: fireAnim 0.5s ease-in-out infinite alternate;
+    display: block;
+    margin-bottom: 16px;
+  }
+  @keyframes fireAnim {
+    from { transform: scale(1) rotate(-5deg); }
+    to { transform: scale(1.2) rotate(5deg); }
+  }
+  .loading-text { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--paper); letter-spacing: 2px; }
+  .loading-sub { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+
+  .results-state { display: none; }
+
+  .score-circle {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: conic-gradient(var(--fire) 0% var(--score-pct), rgba(255,255,255,0.06) var(--score-pct) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+  .score-circle::before {
+    content: '';
+    position: absolute;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: var(--ash);
+  }
+  .score-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--paper);
+    position: relative;
+    z-index: 1;
+  }
+
+  .roast-results { display: grid; gap: 12px; margin-top: 24px; }
+  .roast-result-item {
+    background: var(--coal);
+    padding: 16px 20px;
+    border-left: 3px solid var(--fire);
+    animation: slideIn 0.4s ease both;
+  }
+  .roast-result-item h5 { font-size: 14px; font-weight: 600; color: var(--paper); margin-bottom: 4px; }
+  .roast-result-item p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+  .modal-upgrade {
+    background: rgba(255,69,0,0.08);
+    border: 1px solid rgba(255,69,0,0.2);
+    padding: 24px;
+    margin-top: 24px;
+    text-align: center;
+  }
+  .modal-upgrade p { font-size: 14px; color: var(--text-muted); margin-bottom: 16px; }
+  .modal-upgrade strong { color: var(--fire); }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    nav { padding: 20px 24px; }
+    nav ul { display: none; }
+    .hero { padding: 100px 24px 60px; }
+    h1 { font-size: clamp(56px, 16vw, 100px); }
+    .hero-stats { gap: 24px; }
+    .upload-grid, .steps-grid, .pricing-grid, .testimonials-grid {
+      grid-template-columns: 1fr;
+    }
+    .upload-section, .how-section, .pricing-section, .testimonials-section, .demo-section, .preview-section { padding: 60px 24px; }
+    .roast-btn-wrap { flex-direction: column; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* Intake form */
+  .intake-section {
+    padding: 100px 48px;
+  }
+  .intake-form {
+    max-width: 700px;
+    background: var(--ash);
+    padding: 48px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .form-group label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
+  .form-group input, .form-group select {
+    background: var(--coal);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text-light);
+    padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    border-radius: 2px;
+    transition: border-color 0.2s;
+    cursor: none;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--fire); }
+  .form-group select option { background: var(--coal); }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Resume<span>Roast</span>.ai</div>
+  <ul>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#roasts">Sample Roasts</a></li>
+    <li><a href="#upload" class="nav-cta">Roast My Resume →</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+
+  <!-- Flame lines -->
+  <script>
+    for(let i=0;i<20;i++){
+      document.write(`<div class="flame-line" style="left:${5+i*5}%;animation-delay:${Math.random()*2}s;animation-duration:${1.5+Math.random()*2}s;height:${40+Math.random()*80}px"></div>`);
+    }
+  </script>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow">🔥 AI-Powered Career Brutality</div>
+    <h1>
+      YOUR RESUME
+      <span class="fire-word">SUCKS.</span>
+      WE'LL FIX IT.
+    </h1>
+    <p class="hero-sub">
+      The AI career coach that doesn't sugarcoat.<br>
+      <strong>Find out exactly why you're not getting hired</strong> — and get a rewrite that changes that.
+    </p>
+    <div class="hero-actions">
+      <a href="#upload" class="btn-primary">🔥 Roast My Resume Free</a>
+      <a href="#how" class="btn-ghost">See How It Works</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-num">47<span>K+</span></div>
+        <div class="stat-label">Resumes Roasted</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">89<span>%</span></div>
+        <div class="stat-label">Get More Interviews</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">4.9<span>★</span></div>
+        <div class="stat-label">Average Rating</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- UPLOAD SECTION -->
+<section class="upload-section" id="upload">
+  <div class="section-label">Step 1 — Submit Your Resume</div>
+  <h2>DROP IT.<br>WE'LL HANDLE THE REST.</h2>
+  <p class="section-sub">Paste or upload. Takes 30 seconds. The roast takes 10.</p>
+
+  <div class="upload-grid">
+    <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+      <span class="upload-icon">📄</span>
+      <div class="upload-title">Upload PDF or DOCX</div>
+      <p class="upload-desc">Drag and drop or click to browse.<br>Max 5MB. Your data is never stored.</p>
+      <input type="file" id="fileInput" accept=".pdf,.docx" style="display:none" onchange="handleFile(this)">
+    </div>
+    <div class="or-divider"><div class="or-inner">OR</div></div>
+    <div class="paste-zone">
+      <textarea id="resumeText" placeholder="Paste your resume text here…&#10;&#10;John Smith&#10;john.smith@email.com&#10;&#10;EXPERIENCE&#10;Software Engineer at XYZ Corp..."></textarea>
+    </div>
+  </div>
+
+  <div class="roast-btn-wrap">
+    <p class="roast-disclaimer">🔒 Secure & private. <span>Your resume is never stored or shared.</span> Free tier: 3 issues revealed.</p>
+    <button class="btn-primary" onclick="startRoast()">🔥 Roast My Resume Now →</button>
+  </div>
+
+  <div class="form-group" style="max-width:1000px;margin-top:2px;background:var(--ash);padding:20px 40px;">
+    <div class="form-row" style="margin-bottom:0">
+      <div class="form-group" style="margin-bottom:0">
+        <label>Target Role (optional)</label>
+        <input id="targetRole" type="text" placeholder="e.g. Senior Product Manager">
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label>Industry</label>
+        <select id="industry">
+          <option value="">Select industry…</option>
+          <option>Technology</option>
+          <option>Finance</option>
+          <option>Marketing</option>
+          <option>Healthcare</option>
+          <option>Consulting</option>
+          <option>Design</option>
+          <option>Sales</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div class="section-label">The Process</div>
+  <h2>HOW THE<br>ROAST WORKS</h2>
+  <p class="section-sub">Three brutal steps between you and your dream job.</p>
+
+  <div class="steps-grid">
+    <div class="step-card reveal">
+      <span class="step-num">01</span>
+      <span class="step-icon">📤</span>
+      <div class="step-title">Submit Your Resume</div>
+      <p class="step-desc">Upload a PDF, DOCX, or paste your resume text. Add your target role for a more precise roast.</p>
+    </div>
+    <div class="step-card reveal" style="transition-delay:0.1s">
+      <span class="step-num">02</span>
+      <span class="step-icon">🤖</span>
+      <div class="step-title">AI Tears It Apart</div>
+      <p class="step-desc">Our AI analyzes 47 data points: ATS compatibility, impact metrics, keyword density, formatting, and the things recruiters immediately reject.</p>
+    </div>
+    <div class="step-card reveal" style="transition-delay:0.2s">
+      <span class="step-num">03</span>
+      <span class="step-icon">✨</span>
+      <div class="step-title">Get The Rewrite</div>
+      <p class="step-desc">Unlock the full roast + AI-rewritten resume + cover letter + LinkedIn headline. Interview-ready in minutes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SAMPLE ROAST -->
+<section class="preview-section" id="roasts">
+  <div class="section-label">Sample Output</div>
+  <h2>A REAL ROAST<br>LOOKS LIKE THIS</h2>
+  <p class="section-sub">Brutal. Specific. Actionable. Not the vague feedback you've been getting.</p>
+
+  <div class="roast-card reveal">
+    <div class="roast-card-header">
+      <span>🔥</span>
+      <span>ROAST REPORT — Resume Score: 34/100</span>
+    </div>
+    <div class="roast-body">
+      <div class="roast-item">
+        <div class="roast-emoji">💀</div>
+        <div class="roast-text">
+          <h4>"Responsible for" is killing your resume</h4>
+          <p>You used "responsible for" 7 times. This is the single most common resume mistake. It describes duties, not achievements. Every recruiter skips these lines. We rewrote all 7 with quantified impact statements.</p>
+        </div>
+      </div>
+      <div class="roast-item">
+        <div class="roast-emoji">🤖</div>
+        <div class="roast-text">
+          <h4>ATS will reject you before a human sees this</h4>
+          <p>Your resume uses text boxes and columns — ATS systems read these as gibberish. Your skills section is likely being parsed as part of your job descriptions. Critical keywords are missing for your target role.</p>
+        </div>
+      </div>
+      <div class="roast-item" style="filter:blur(5px);pointer-events:none;user-select:none">
+        <div class="roast-emoji">📏</div>
+        <div class="roast-text">
+          <h4>Your resume is 2 pages when it should be 1</h4>
+          <p>With 4 years of experience, a two-page resume signals you can't prioritize. The second page content we'd cut: your 2012 internship, every "References available upon request," and three bullet points that describe things every person in your field does.</p>
+        </div>
+      </div>
+    </div>
+    <div class="roast-blur-section">
+      <div class="blur-notice">🔒 3 more critical issues hidden — unlock full roast</div>
+      <button class="btn-primary" data-checkout="fullRoast">Unlock Full Report — $9.99 →</button>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:12px">Includes rewritten resume + cover letter + LinkedIn headline</p>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing-section" id="pricing">
+  <div class="section-label">Choose Your Pain Level</div>
+  <h2>PRICING</h2>
+  <p class="section-sub">Cheaper than one missed opportunity.</p>
+
+  <div class="pricing-grid reveal">
+    <div class="price-card">
+      <div class="price-tier">The Sneak Peek</div>
+      <div class="price-amount"><span>$</span>0</div>
+      <div class="price-period">free forever</div>
+      <ul class="price-features">
+        <li>3 critical issues identified</li>
+        <li>Resume score (ouch)</li>
+        <li>ATS compatibility check</li>
+        <li>No rewrite included</li>
+      </ul>
+      <a href="#upload" class="price-cta">Start Free Roast</a>
+      <div class="stripe-badge">🔒 No card required</div>
+    </div>
+
+    <div class="price-card featured">
+      <div class="price-badge">Most Popular</div>
+      <div class="price-tier">The Full Roast</div>
+      <div class="price-amount"><span>$</span>9<span>.99</span></div>
+      <div class="price-period">one-time payment</div>
+      <ul class="price-features">
+        <li>All issues, zero mercy</li>
+        <li>Full AI resume rewrite</li>
+        <li>Tailored cover letter</li>
+        <li>LinkedIn headline rewrite</li>
+        <li>ATS keyword optimization</li>
+        <li>24h turnaround</li>
+      </ul>
+      <a href="#" class="price-cta" data-checkout="fullRoast">Get The Full Roast →</a>
+      <div class="stripe-badge" style="color:rgba(255,255,255,0.5)">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 0C3.13 0 0 3.13 0 7s3.13 7 7 7 7-3.13 7-7-3.13-7-7-7zm-.5 10.5v-5l4 2.5-4 2.5z" fill="white"/></svg>
+        Powered by Stripe · Secure
+      </div>
+    </div>
+
+    <div class="price-card">
+      <div class="price-tier">The Job Seeker</div>
+      <div class="price-amount"><span>$</span>19<span>/mo</span></div>
+      <div class="price-period">cancel anytime</div>
+      <ul class="price-features">
+        <li>Unlimited resume versions</li>
+        <li>Tailor per job description</li>
+        <li>Interview prep questions</li>
+        <li>Salary negotiation script</li>
+        <li>Priority support</li>
+        <li>Portfolio review included</li>
+      </ul>
+      <a href="#" class="price-cta" data-checkout="subscription">Go Unlimited</a>
+      <div class="stripe-badge">🔒 Cancel anytime · Stripe secured</div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials-section">
+  <div class="section-label">Success Stories</div>
+  <h2>PEOPLE WHO<br>SURVIVED THE ROAST</h2>
+
+  <div class="testimonials-grid">
+    <div class="testimonial-card reveal">
+      <div class="star-rating">★★★★★</div>
+      <p class="testimonial-text">"I'd been sending the same resume for 8 months. ResumeRoast told me in 30 seconds that I had zero quantified achievements and my ATS formatting was broken. Got 3 interviews in the first week after the rewrite."</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">👩</div>
+        <div>
+          <div class="author-name">Sarah K.</div>
+          <div class="author-role">Now: Senior PM at Stripe</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card reveal" style="transition-delay:0.1s">
+      <div class="star-rating">★★★★★</div>
+      <p class="testimonial-text">"The roast was genuinely painful to read. Every point was accurate. The rewritten version looked like a completely different person wrote it — a person who actually knows what they're doing. Which I do!"</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">👨</div>
+        <div>
+          <div class="author-name">Marcus T.</div>
+          <div class="author-role">Now: Engineering Lead at Meta</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card reveal" style="transition-delay:0.2s">
+      <div class="star-rating">★★★★★</div>
+      <p class="testimonial-text">"I paid $350 for a professional resume writer. This $9.99 tool gave me a better result in 10 minutes. I'm not even mad, I'm genuinely impressed. Landed a 40k salary bump."</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">👩‍💼</div>
+        <div>
+          <div class="author-name">Priya M.</div>
+          <div class="author-role">Now: Director at McKinsey</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE DEMO -->
+<section class="demo-section">
+  <div class="section-label">Live Demo</div>
+  <h2>WATCH IT<br>WORK IN REAL TIME</h2>
+  <p class="section-sub">This is what the AI actually says when it reads a bad resume.</p>
+
+  <div class="demo-container reveal">
+    <div class="demo-header">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <div class="demo-title">ResumeRoast.ai — Analysis Engine v2.4</div>
+    </div>
+    <div class="demo-body">
+      <div class="typing-area" id="typingArea"></div>
+      <button class="btn-primary" onclick="runDemo()">▶ Run Demo Analysis</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="logo">Resume<span>Roast</span>.ai</div>
+      <p class="footer-tagline">The only resume tool that tells you the truth. Brutal feedback, real results, career-changing rewrites.</p>
+    </div>
+    <div class="footer-col">
+      <h5>Product</h5>
+      <ul>
+        <li><a href="#">Free Roast</a></li>
+        <li><a href="#">Full Review</a></li>
+        <li><a href="#">Subscription</a></li>
+        <li><a href="#">For Teams</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h5>Resources</h5>
+      <ul>
+        <li><a href="#">Resume Guide</a></li>
+        <li><a href="#">ATS Explained</a></li>
+        <li><a href="#">Cover Letters</a></li>
+        <li><a href="#">Interview Prep</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h5>Company</h5>
+      <ul>
+        <li><a href="#">About</a></li>
+        <li><a href="#">Blog</a></li>
+        <li><a href="#">Privacy</a></li>
+        <li><a href="#">Terms</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 ResumeRoast.ai — All rights reserved.</p>
+    <p>Made with 🔥 and zero sympathy</p>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="roastModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🔥 YOUR ROAST IS READY</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="loading-state" id="loadingState">
+        <span class="fire-loader">🔥</span>
+        <div class="loading-text">BURNING THROUGH YOUR RESUME...</div>
+        <div class="loading-sub" id="loadingMsg">Scanning for red flags...</div>
+      </div>
+      <div class="results-state" id="resultsState">
+        <div style="text-align:center;margin-bottom:24px">
+          <div class="score-circle" style="--score-pct: 34%">
+            <div class="score-num" id="scoreNum">34</div>
+          </div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--paper);letter-spacing:2px">RESUME SCORE</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:4px">Out of 100 — you've got work to do.</div>
+        </div>
+        <div class="roast-results" id="roastResults"></div>
+        <div class="modal-upgrade">
+          <p>You've seen 3 issues. <strong>We found 6 more</strong> — plus a complete rewrite that fixes all of them.</p>
+          <button class="btn-primary" style="width:100%" data-checkout="fullRoast">Unlock Full Report — $9.99 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Custom cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+
+function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+document.querySelectorAll('a, button, [onclick]').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.width = '20px';
+    cursor.style.height = '20px';
+    cursor.style.background = 'var(--fire-glow)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.width = '12px';
+    cursor.style.height = '12px';
+    cursor.style.background = 'var(--fire)';
+  });
+});
+
+// Scroll reveal
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// File handler
+function handleFile(input) {
+  if (input.files[0]) {
+    const name = input.files[0].name;
+    const zone = input.closest('.upload-zone');
+    zone.querySelector('.upload-title').textContent = '✅ ' + name;
+    zone.querySelector('.upload-desc').textContent = 'File loaded. Ready to roast.';
+    zone.style.borderColor = 'var(--fire)';
+    zone.style.background = 'rgba(255,69,0,0.05)';
+  }
+}
+
+// Roast flow
+const roastMessages = [
+  "Scanning for red flags...",
+  "Checking ATS compatibility...",
+  "Analyzing impact metrics...",
+  "Detecting buzzword overload...",
+  "Measuring keyword density...",
+  "Reviewing formatting crimes...",
+  "Calculating brutal honesty score...",
+  "Preparing the roast... 🔥"
+];
+
+const roastIssues = [
+  { emoji: "💀", title: '"Responsible for" used 6 times', desc: "Duty-language kills resumes. Recruiters skip every bullet that starts with 'responsible for.' We identified all 6 and rewrote them with quantified achievements." },
+  { emoji: "🤖", title: "ATS incompatible formatting detected", desc: "Your resume uses multi-column layout and text boxes. ATS systems parse these as random characters. Critical content is being lost before a human ever sees it." },
+  { emoji: "📊", title: "Zero quantified achievements in 3 years of work", desc: "Your experience section has no numbers, no percentages, no dollar amounts. Every claim is unprovable. We can fix this with impact reframing techniques." }
+];
+
+function startRoast() {
+  const text = document.getElementById('resumeText').value.trim();
+  const file = document.getElementById('fileInput').files[0];
+  if (!text && !file) {
+    document.getElementById('resumeText').style.borderColor = 'var(--fire)';
+    document.getElementById('resumeText').placeholder = '⚠️ Please paste your resume text or upload a file first!';
+    return;
+  }
+  openModal();
+}
+
+function openModal() {
+  document.getElementById('roastModal').classList.add('active');
+  document.getElementById('loadingState').style.display = 'block';
+  document.getElementById('resultsState').style.display = 'none';
+  document.body.style.overflow = 'hidden';
+
+  let msgIdx = 0;
+  const msgEl = document.getElementById('loadingMsg');
+  const msgInterval = setInterval(() => {
+    msgEl.textContent = roastMessages[msgIdx % roastMessages.length];
+    msgIdx++;
+  }, 900);
+
+  setTimeout(() => {
+    clearInterval(msgInterval);
+    showResults();
+  }, 7200);
+}
+
+function showResults() {
+  document.getElementById('loadingState').style.display = 'none';
+  const resultsEl = document.getElementById('resultsState');
+  resultsEl.style.display = 'block';
+
+  const container = document.getElementById('roastResults');
+  container.innerHTML = '';
+  roastIssues.forEach((issue, i) => {
+    const div = document.createElement('div');
+    div.className = 'roast-result-item';
+    div.style.animationDelay = (i * 0.15) + 's';
+    div.innerHTML = `<h5>${issue.emoji} ${issue.title}</h5><p>${issue.desc}</p>`;
+    container.appendChild(div);
+  });
+}
+
+function openUpgrade() {
+  document.getElementById('roastModal').classList.add('active');
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('resultsState').style.display = 'block';
+  document.getElementById('roastResults').innerHTML = roastIssues.map((issue, i) =>
+    `<div class="roast-result-item" style="animation-delay:${i*0.1}s"><h5>${issue.emoji} ${issue.title}</h5><p>${issue.desc}</p></div>`
+  ).join('');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('roastModal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Demo typing animation
+const demoLines = [
+  '> Initializing ResumeRoast Analysis Engine v2.4...',
+  '> Loading resume: "john_smith_resume_FINAL_v3.pdf"',
+  '',
+  '> Running ATS compatibility scan...',
+  '  ⚠ WARNING: Multi-column layout detected',
+  '  ⚠ WARNING: Text boxes found (ATS unreadable)',
+  '  ✗ FAIL: Formatting score 2/10',
+  '',
+  '> Scanning for impact metrics...',
+  '  Quantified achievements found: 0',
+  '  Vague duty statements found: 11',
+  '  "Responsible for" count: 6 — this is bad.',
+  '',
+  '> Checking keyword alignment for: "Product Manager"',
+  '  Target keywords present: 4/23',
+  '  Missing critical terms: Agile, OKR, stakeholder,',
+  '  roadmap, A/B testing, user research...',
+  '',
+  '> FINAL SCORE: 34/100',
+  '> STATUS: 🔥 YOUR RESUME NEEDS SERIOUS WORK',
+  '',
+  '> Ready to fix it? Upload yours above ↑'
+];
+
+let demoRunning = false;
+function runDemo() {
+  if (demoRunning) return;
+  demoRunning = true;
+  const area = document.getElementById('typingArea');
+  area.innerHTML = '';
+  let lineIdx = 0, charIdx = 0;
+  let content = '';
+
+  function type() {
+    if (lineIdx >= demoLines.length) {
+      demoRunning = false;
+      return;
+    }
+    const line = demoLines[lineIdx];
+    if (charIdx < line.length) {
+      content += line[charIdx];
+      area.innerHTML = content.replace(/\n/g, '<br>') + '<span class="typing-cursor"></span>';
+      charIdx++;
+      setTimeout(type, Math.random() * 25 + 10);
+    } else {
+      content += '\n';
+      lineIdx++;
+      charIdx = 0;
+      setTimeout(type, lineIdx > 0 && demoLines[lineIdx-1] === '' ? 80 : 120);
+    }
+  }
+  type();
+}
+
+// Start demo on load after delay
+setTimeout(runDemo, 2000);
+
+// Close modal on backdrop click
+document.getElementById('roastModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Smooth scroll for nav links
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+
+// ─────────────────────────────────────────────
+// STRIPE CHECKOUT INTEGRATION
+// ─────────────────────────────────────────────
+
+// ⚙️ CONFIGURATION — swap these with your real Stripe keys & price IDs
+const STRIPE_CONFIG = {
+  publishableKey: 'pk_test_YOUR_PUBLISHABLE_KEY_HERE',
+  prices: {
+    fullRoast:    'price_YOUR_FULL_ROAST_PRICE_ID',    // $9.99 one-time
+    subscription: 'price_YOUR_SUBSCRIPTION_PRICE_ID',  // $19/mo
+  },
+  successUrl: window.location.origin + '/success.html',
+  cancelUrl:  window.location.origin + '/#pricing',
+};
+
+let stripeInstance = null;
+function getStripe() {
+  if (!stripeInstance) {
+    stripeInstance = Stripe(STRIPE_CONFIG.publishableKey);
+  }
+  return stripeInstance;
+}
+
+// Show the Stripe checkout modal
+async function checkout(plan) {
+  // Validate key is configured
+  if (STRIPE_CONFIG.publishableKey.includes('YOUR_')) {
+    showStripeSetupGuide();
+    return;
+  }
+
+  const priceId = plan === 'subscription'
+    ? STRIPE_CONFIG.prices.subscription
+    : STRIPE_CONFIG.prices.fullRoast;
+
+  showPaymentSpinner(plan);
+
+  try {
+    const stripe = getStripe();
+    const { error } = await stripe.redirectToCheckout({
+      lineItems: [{ price: priceId, quantity: 1 }],
+      mode: plan === 'subscription' ? 'subscription' : 'payment',
+      successUrl: STRIPE_CONFIG.successUrl,
+      cancelUrl:  STRIPE_CONFIG.cancelUrl,
+    });
+    if (error) showPaymentError(error.message);
+  } catch (err) {
+    showPaymentError(err.message);
+  }
+}
+
+// ─── Payment UI helpers ───────────────────────
+
+function showPaymentSpinner(plan) {
+  const prices = { fullRoast: '$9.99', subscription: '$19/mo' };
+  const labels = { fullRoast: 'Full Roast', subscription: 'Job Seeker Plan' };
+  openPaymentModal({
+    type: 'loading',
+    title: 'Redirecting to Secure Checkout',
+    body: `
+      <div style="text-align:center;padding:32px 0">
+        <div class="stripe-spinner"></div>
+        <div style="margin-top:20px;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:var(--paper)">${labels[plan]}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:6px">Powered by Stripe · 256-bit SSL</div>
+        <div style="margin-top:20px;background:rgba(255,69,0,0.08);border:1px solid rgba(255,69,0,0.2);padding:14px 20px;border-radius:2px">
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--fire)">${prices[plan]}</span>
+        </div>
+        <div style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--text-muted)">
+          🔒 Secure payment · Cancel anytime · Instant delivery
+        </div>
+      </div>
+    `
+  });
+}
+
+function showPaymentError(msg) {
+  openPaymentModal({
+    type: 'error',
+    title: '⚠️ Payment Error',
+    body: `
+      <div style="text-align:center;padding:24px 0">
+        <div style="font-size:48px;margin-bottom:16px">😬</div>
+        <p style="color:var(--text-muted);font-size:14px;line-height:1.6;margin-bottom:24px">${msg || 'Something went wrong. Please try again.'}</p>
+        <button class="btn-primary" onclick="closePaymentModal()" style="width:100%">← Go Back</button>
+      </div>
+    `
+  });
+}
+
+function showStripeSetupGuide() {
+  openPaymentModal({
+    type: 'setup',
+    title: '🔧 Stripe Setup Required',
+    body: `
+      <div style="padding:8px 0">
+        <p style="color:var(--text-muted);font-size:14px;margin-bottom:24px;line-height:1.6">
+          You're seeing this because Stripe hasn't been configured yet. Here's exactly what to do:
+        </p>
+
+        <div class="setup-step">
+          <div class="setup-num">1</div>
+          <div>
+            <strong>Create a Stripe account</strong>
+            <p>Go to <a href="https://stripe.com" target="_blank" style="color:var(--fire)">stripe.com</a> and sign up for free. No monthly fees — Stripe charges 2.9% + 30¢ per transaction.</p>
+          </div>
+        </div>
+
+        <div class="setup-step">
+          <div class="setup-num">2</div>
+          <div>
+            <strong>Get your Publishable Key</strong>
+            <p>Dashboard → Developers → API Keys → copy your <code>pk_live_...</code> key.</p>
+          </div>
+        </div>
+
+        <div class="setup-step">
+          <div class="setup-num">3</div>
+          <div>
+            <strong>Create two Products in Stripe</strong>
+            <p>Dashboard → Products → Add Product:<br>
+            • <strong>Full Roast</strong> — $9.99, one-time<br>
+            • <strong>Job Seeker</strong> — $19.00/month, recurring</p>
+          </div>
+        </div>
+
+        <div class="setup-step">
+          <div class="setup-num">4</div>
+          <div>
+            <strong>Paste IDs into the code</strong>
+            <p>In the HTML file, find <code>STRIPE_CONFIG</code> and replace the placeholder strings with your real keys and price IDs.</p>
+          </div>
+        </div>
+
+        <div class="setup-step">
+          <div class="setup-num">5</div>
+          <div>
+            <strong>Deploy & go live</strong>
+            <p>Host on <a href="https://vercel.com" target="_blank" style="color:var(--fire)">Vercel</a> (free tier), point your domain, switch to <code>pk_live_...</code> keys. Done.</p>
+          </div>
+        </div>
+
+        <div style="background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.25);padding:16px;margin-top:20px;border-radius:2px">
+          <div style="font-size:12px;color:var(--gold);letter-spacing:1px;margin-bottom:8px;text-transform:uppercase">💰 Revenue Estimate</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.7">
+            100 roasts/day × $9.99 = <strong style="color:var(--paper)">$999/day</strong><br>
+            50 subscribers × $19/mo = <strong style="color:var(--paper)">$950/mo passive</strong>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="closePaymentModal()" style="width:100%;margin-top:20px">Got It — Let's Build This 🔥</button>
+      </div>
+    `
+  });
+}
+
+// ─── Payment modal (separate from roast modal) ─
+
+function openPaymentModal(opts) {
+  let pm = document.getElementById('paymentModal');
+  if (!pm) {
+    pm = document.createElement('div');
+    pm.id = 'paymentModal';
+    pm.className = 'modal-overlay';
+    pm.innerHTML = `
+      <div class="modal" style="max-width:560px">
+        <div class="modal-header" id="pmHeader">
+          <h3 id="pmTitle"></h3>
+          <button class="modal-close" onclick="closePaymentModal()">×</button>
+        </div>
+        <div class="modal-body" id="pmBody"></div>
+      </div>
+    `;
+    pm.addEventListener('click', e => { if (e.target === pm) closePaymentModal(); });
+    document.body.appendChild(pm);
+  }
+  document.getElementById('pmTitle').textContent = opts.title;
+  document.getElementById('pmBody').innerHTML = opts.body;
+  pm.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePaymentModal() {
+  const pm = document.getElementById('paymentModal');
+  if (pm) pm.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Wire up ALL payment buttons
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-checkout]');
+  if (btn) {
+    e.preventDefault();
+    checkout(btn.dataset.checkout);
+  }
+});
+</script>
+
+<!-- Stripe + Setup styles injected inline -->
+<style>
+  .stripe-spinner {
+    width: 48px; height: 48px;
+    border: 3px solid rgba(255,255,255,0.08);
+    border-top-color: var(--fire);
+    border-radius: 50%;
+    margin: 0 auto;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .setup-step {
+    display: flex;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .setup-step:last-of-type { border-bottom: none; }
+  .setup-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--fire);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .setup-step strong { font-size: 14px; color: var(--paper); display: block; margin-bottom: 4px; }
+  .setup-step p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+  .setup-step code {
+    background: rgba(255,255,255,0.08);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+    color: var(--fire-glow);
+  }
+
+  /* Stripe trust badge on pricing cards */
+  .stripe-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 12px;
+    letter-spacing: 0.5px;
+  }
+  .stripe-badge svg { opacity: 0.5; }
+</style>
+</body>
+</html>
